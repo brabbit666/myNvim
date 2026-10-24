@@ -1,0 +1,280 @@
+-- Keymaps are automatically loaded on the VeryLazy event
+-- Default keymaps that are always set: https://github.com/LazyVim/LazyVim/blob/main/lua/lazyvim/config/keymaps.lua
+-- Add any additional keymaps here
+-- 2025/08/04 新規 LazyVim
+-- インサートモードを抜ける
+---@diagnostic disable: undefined-global
+vim.keymap.set("i", "jj", "<ESC>", { silent = true })
+vim.keymap.set("i", " っｊ", "<ESC>", { silent = true })
+vim.keymap.set("i", "っj", "<ESC>", { silent = true })
+
+--- ノーマルモード
+vim.keymap.set("n", ";", ":")
+
+-- 文字列を挿入する関数を定義
+local function insert_image_dir_string()
+  local str = "../images/"
+  -- 現在のカーソル位置に挿入
+  vim.api.nvim_put({ str }, "c", true, false)
+end
+
+-- キーマッピング: <leader>i で呼び出す
+vim.keymap.set("n", "<leader>i", insert_image_dir_string, { noremap = true, silent = true })
+
+local function getLastFolderName(path)
+  -- 最後の / または \ の後に続く部分をキャプチャする
+  local folderName = path:match("[/\\]([^/\\]+)$")
+  if not folderName then
+    ---- 末尾に / または \ がある場合
+    folderName = path:match("[/\\]([^/\\]*)[/\\]$")
+  end
+  return folderName
+end
+
+local folders = {
+  a = "E:/Home/makoto",
+  b = "E:/Home/makoto/myMemo",
+  c = "E:/Home/makoto/obsidian",
+  d = "C:/users/makoto/AppData/local/nvim/lua",
+  e = "E:/Home/makoto/Documents/AnkiDataFolder/makoto/collection.media",
+  f = "~/obsidian/98_Template/scripts",
+  k = "E:/Home/makoto/00かぐらスキースクール/預金",
+}
+
+for key, path in pairs(folders) do
+  vim.keymap.set("n", "<leader>D" .. key, function()
+    vim.cmd("cd " .. path)
+    print("📂 Switched to: " .. getLastFolderName(path))
+    --  end, { desc = "Switch to " .. key })
+  end, { desc = "Switch to " .. key .. ": " .. getLastFolderName(path) })
+end
+vim.keymap.set("n", "<leader>D" .. "S", function()
+  Snacks.dashboard.open()
+end, { desc = "Switched to Dashboard" })
+local wk = require("which-key")
+vim.defer_fn(function()
+  require("which-key").add({
+    { "<leader>d", group = "directories" },
+  })
+end, 100)
+-- wk.add({
+--   { "<leader>d", group = "Directories or Dashboard" }, -- ここで <leader>d に名前を割り当てる
+-- })
+-- wk.register({
+--  ["<leader>d"] = { name = "Directories" },
+-- })
+
+local folders1 = {
+  a = "E:/Home/makoto/obsidian",
+  b = "E:/Home/makoto/obsidian/01_Inbox",
+  c = "E:/Home/makoto/obsidian/03_English",
+  d = "E:/Home/makoto/obsidian/03_English/031_General",
+  e = "E:/Home/makoto/obsidian/03_English/032_Pronunciation",
+}
+
+for key, path in pairs(folders1) do
+  vim.keymap.set("n", "<leader>o" .. key, function()
+    vim.cmd("cd " .. path)
+    print("📂 Switched to: " .. getLastFolderName(path))
+    --  end, { desc = "Switch to " .. key })
+  end, { desc = "Switch to " .. key .. ": " .. getLastFolderName(path) })
+end
+vim.defer_fn(function()
+  require("which-key").add({
+    { "<leader>o", group = "obsidian directories" },
+  })
+end, 100)
+
+vim.api.nvim_create_user_command("CloseAndHome", function()
+  local bufnr = vim.api.nvim_get_current_buf()
+  Snacks.dashboard.open()
+  vim.api.nvim_buf_delete(bufnr, { force = true })
+end, { desc = "現在のバッファを閉じてダッシュボードに戻る" })
+
+vim.api.nvim_create_user_command("Home", function()
+  vim.cmd("bd")
+  Snacks.dashboard.open()
+end, { desc = "Close buffer and open Dashboard" })
+
+-- Windowsクリップボードから矩形（Box）貼り付けを実行し、通知する
+vim.keymap.set("n", "<leader>bx", function()
+  -- 1. クリップボード（+レジスタ）のデータを取得
+  local content = vim.fn.getreg("+")
+
+  -- 2. レジスタのタイプを 'b' (Blockwise/矩形) に変更
+  vim.fn.setreg("+", content, "b")
+
+  -- 3. 貼り付けを実行
+  vim.cmd('normal! "+p')
+
+  -- 4. 処理内容をLazyVim風のきれいな通知（Noice/Notify）で表示
+  vim.notify("クリップボードの内容を矩形(Box)として貼り付けました", vim.log.levels.INFO, {
+    title = "Clipboard",
+  })
+end, { desc = "Windowsから矩形(Box)貼り付け" })
+
+-- :BatSave [ファイル名] で、すべてを設定してWindows11向けに保存する
+vim.api.nvim_create_user_command("BatSave", function(opts)
+  -- 引数（ファイル名）がない場合はエラーを出す
+  if opts.args == "" then
+    vim.notify("ファイル名を指定してください。例: :BatSave test.bat", vim.log.levels.ERROR)
+    return
+  end
+
+  vim.opt_local.fileencoding = "cp932" -- Shift-JIS拡張
+  vim.opt_local.fileformat = "dos" -- CRLF
+  vim.opt_local.filetype = "dos" -- 構文ハイライト
+
+  -- 指定されたファイル名で上書き保存
+  vim.cmd("write! " .. opts.args)
+end, { nargs = 1, complete = "file" })
+
+-- :Bat コマンドで現在のバッファを cp932 / CRLF に設定
+vim.api.nvim_create_user_command("Bat", function()
+  vim.opt_local.fileencoding = "cp932"
+  vim.opt_local.fileformat = "dos"
+  print("Set to cp932 & CRLF for BAT")
+end, {})
+
+local map = vim.keymap.set
+
+-- Obsidianコマンドのショートカット設定
+map("n", "<leader>on", "<cmd>ObsidianNew<cr>", { desc = "Obsidian: New Note" })
+map("n", "<leader>oo", "<cmd>ObsidianOpen<cr>", { desc = "Obsidian: Open in App" })
+map("n", "<leader>os", "<cmd>ObsidianSearch<cr>", { desc = "Obsidian: Search" })
+map("n", "<leader>ot", "<cmd>ObsidianTemplate<cr>", { desc = "Obsidian: Insert Template" })
+map("n", "<leader>od", "<cmd>ObsidianToday<cr>", { desc = "Obsidian: Today's Note" })
+
+-- ==========================================
+-- VBAサンプルデータベース設定 (fzf-lua版)
+-- ==========================================
+
+-- パスの設定（バックスラッシュは2つ重ねます）
+local bas_sample_path = vim.fn.expand("E:/Home/makoto/myMemo/vba_sample")
+
+-- ------------------------------------------
+-- 1. fzf-lua 一発検索キーマップ
+-- ------------------------------------------
+
+-- ファイル名検索 (files) -> <leader>sf
+vim.keymap.set("n", "<leader>sf", function()
+  require("fzf-lua").files({
+    prompt = "VBA Samples (File) > ",
+    cwd = bas_sample_path,
+  })
+end, { desc = "Search VBA Sample Files (fzf)" })
+
+-- 中身のテキスト検索 (live_grep) -> <leader>sg (Windowsエラー完全対策・スペース2回切り替え版)
+-- 中身のテキスト検索 (live_grep) -> <leader>sg (LazyVim完全対応・エラー対策版)
+vim.keymap.set("n", "<leader>sg", function()
+  -- LazyVimの共通ピッカー機能を使って、fzf-luaのlive_grepを呼び出す
+  -- これにより、LazyVimのプロジェクトルート自動判定を「明示的に無効化」できます
+  LazyVim.pick("live_grep", {
+    prompt = "VBA Samples (Grep) > ",
+    cwd = bas_sample_path,
+    root = false, -- これでカレントディレクトリへの自動切り替えを完全に防ぎます
+  })()
+end, { desc = "Grep VBA Sample Code (fzf)" })
+
+-- ------------------------------------------
+-- 2. 連番ファイル自動生成機能 -> <leader>sn
+-- ------------------------------------------
+
+local function create_next_vba_sample()
+  -- フォルダが存在しない場合は作成
+  if vim.fn.isdirectory(bas_sample_path) == 0 then
+    vim.fn.mkdir(bas_sample_path, "p")
+  end
+
+  -- Windowsの dir コマンドを使ってファイル一覧を取得し、最大連番を探す
+  local max_num = 0
+  local cmd = 'dir /b "' .. bas_sample_path .. '" 2>nul'
+  local p = io.popen(cmd)
+
+  if p then
+    for file in p:lines() do
+      -- sampleXX.bas から数字部分を抽出
+      local num = file:match("^sample(%d+)%.bas$")
+      if num then
+        local n = tonumber(num)
+        if n > max_num then
+          max_num = n --[[@as integer]]
+        end
+      end
+    end
+    p:close()
+  end
+
+  -- 次の番号を決定 (2桁ゼロ埋め、例: 01, 02...)
+  local next_num = string.format("%02d", max_num + 1)
+  local new_filename = "sample" .. next_num .. ".bas"
+  local new_filepath = bas_sample_path .. "\\" .. new_filename
+
+  -- 新しいファイルをNeovimで開く
+  vim.cmd("edit " .. vim.fn.fnameescape(new_filepath))
+
+  -- 新規ファイルの場合のみ、テンプレート（ヘッダー）を挿入
+  local buf = vim.api.nvim_get_current_buf()
+  if vim.api.nvim_buf_line_count(buf) == 1 and vim.api.nvim_buf_get_lines(buf, 0, -1, false)[1] == "" then
+    local template = {
+      "' 【機能概要】",
+      "' 【タグ】",
+      "' --------------------------------------------------",
+      "Sub SampleMacro" .. next_num .. "()",
+      "    ",
+      "End Sub",
+    }
+    vim.api.nvim_buf_set_lines(buf, 0, -1, false, template)
+    -- カーソルを1行目の「【機能概要】」の末尾に移動
+    vim.api.nvim_win_set_cursor(0, { 1, #template[1] })
+    -- すぐに入力できるようインサートモードで開始
+    vim.cmd("startinsert!")
+  end
+end
+
+-- ファイルのエンコード、改行コード変更 キーマップの登録
+vim.keymap.set("n", "<leader>sn", create_next_vba_sample, { desc = "Create Next VBA Sample File" })
+
+-- Shift_JIS (cp932) & CRLF (dos) へ変換して保存
+vim.keymap.set("n", "<Leader>tos", function()
+  vim.cmd("set local fileformat=dos")
+  vim.cmd("set local fileencoding=cp932")
+  vim.cmd("write")
+  print("Saved as Shift_JIS / CRLF")
+end, { desc = "Convert to SJIS/CRLF and save" })
+
+-- UTF-8 & LF (unix) へ変換して保存
+vim.keymap.set("n", "<Leader>tou", function()
+  vim.cmd("set local fileformat=unix")
+  vim.cmd("set local fileencoding=utf-8")
+  vim.cmd("write")
+  print("Saved as UTF-8 / LF")
+end, { desc = "Convert to UTF-8/LF and save" })
+
+-- ターミナルモードからノーマルモードに Ctrl + o
+-- vim.keymap.set("t", "<C-o>", [[<C-\><C-n>]], { desc = "Exit terminal mode smoothly" })
+
+-- ターミナルモードからノーマルモードにエスケープ（Ctrl + \ の後に Ctrl + n を押すのが面倒な場合）
+-- vim.keymap.set("t", "<Esc><Esc>", [[<C-\><C-n>]], { desc = "Exit terminal mode" })
+
+-- LazyVim標準のターミナル（フローティング型）をF4に割り当てる場合
+-- vim.keymap.set({ "n", "t" }, "<F4>", function() LazyVim.terminal() end, { desc = "Terminal (Root Dir)" })
+
+-- 1. 現状お使いの <F4> でのターミナルトグル設定（toggletermの機能を呼び出し）
+vim.keymap.set({ "n", "t" }, "<F4>", "<cmd>ToggleTerm<cr>", { desc = "Toggle Terminal" })
+
+-- 2. Python用：今開いているファイルを、そのフォルダーに一時移動して実行
+vim.keymap.set("n", "<leader>rp", function()
+  local file = vim.fn.expand("%:p")
+  local dir = vim.fn.expand("%:p:h")
+  -- toggleterm の引数を使って指定フォルダーで実行
+  vim.cmd(string.format("ToggleTerm dir=%s command='python %s'", vim.fn.fnameescape(dir), vim.fn.fnameescape(file)))
+end, { desc = "Run Python script in its directory" })
+
+-- 3. PowerShell用：今開いているファイルを、そのフォルダーに一時移動して実行
+vim.keymap.set("n", "<leader>rs", function()
+  local file = vim.fn.expand("%:p")
+  local dir = vim.fn.expand("%:p:h")
+  -- Windows環境を想定し、pwsh でスクリプトを実行
+  vim.cmd(string.format("ToggleTerm dir=%s command='pwsh -File %s'", vim.fn.fnameescape(dir), vim.fn.fnameescape(file)))
+end, { desc = "Run PowerShell script in its directory" })

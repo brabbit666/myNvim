@@ -1,0 +1,51 @@
+
+local ls = require("luasnip")
+local s = ls.snippet
+local c = ls.choice_node
+local t = ls.text_node
+local i = ls.insert_node
+
+return {
+  s("mood", {
+      t("**Mood**: "),
+      c(1, {
+      t("😌 Calm"),
+      t("😵 Busy"),
+      t("😠 Irritated"),
+      t("😣 Restless"),
+      t("😕 Unfocused"),
+      t("😊 Content"),
+      t("😔 Low"),
+      t("😃 Motivated"),
+      t("😤 Overwhelmed"),
+      t("🧘 Balanced"),
+    }),
+      t(" ← select mood"),
+  })
+}
+
+return {
+  s("energy", {
+      t("**Energy**: "),
+      c(1, {
+      t("🪫 Low"),
+      t("🔋 Medium"),
+      t("🔋✨ High"),
+      t("⚡🔥 Boosted"),
+      t("😴🪫 Drained"),
+      t("🔌🌿 Recharging"),
+     }),
+      t(" ← select mood"),
+  }),
+}
+
+return {
+  s("meta", {
+    t({ "---", "tags: [" }), i(1, "タグ"), t({ "]", "date: " }), i(2, "YYYY-MM-DD"),
+    t({ "", "---", "", "" }), i(0),
+  }),
+  s("diary", {
+    t({ "---", "tags: [" }), i(1, "タグ"), t({ "]", "date: " }), i(2, "YYYY-MM-DD"), t({ "", "---", "", "" }),
+    i(0),
+  }),
+}

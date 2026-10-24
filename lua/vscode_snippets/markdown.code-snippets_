@@ -1,0 +1,9 @@
+{
+  "TESTCHOICE": {
+    "prefix": "TESTCHOICE",
+    "body": [
+      "${1|🟢 Option 1,🔵 Option 2,🟣 Option 3|}"
+    ],
+    "description": "選択式スニペット"
+  }
+}

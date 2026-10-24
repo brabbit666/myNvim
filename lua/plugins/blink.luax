@@ -1,0 +1,30 @@
+return {
+  "saghen/blink.cmp",
+  opts = function(_, opts)
+    opts.sources = opts.sources or {}
+    opts.sources.providers = opts.sources.providers or {}
+
+    -- 無効化したい条件（markdown, txt, text, および名無しの空バッファー）
+    local function should_disable()
+      local ft = vim.bo.filetype
+    -- return ft == "markdown" or ft == "txt" or ft == "text" or ft == ""
+      return ft == "txt" or ft == "text" or ft == ""
+    end
+
+    -- 1. バッファー補完を無効化
+    opts.sources.providers.buffer = {
+      enabled = function()
+        return not should_disable()
+      end,
+    }
+
+    -- 2. LSP補完を無効化
+    opts.sources.providers.lsp = {
+      enabled = function()
+        return not should_disable()
+      end,
+    }
+
+    return opts
+  end,
+}

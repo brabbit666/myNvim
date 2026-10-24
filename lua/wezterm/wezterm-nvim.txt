@@ -1,0 +1,7 @@
+#そのショートカットのプロパティを開き、「リンク先」に以下の一行をコピペして上書きしてください。
+pwsh.exe -WindowStyle Hidden -ExecutionPolicy Bypass -File "%USERPROFILE%\AppData\Local\nvim\lua\wezterm\wezterm-nvim.ps1"
+# nvim用 ここまで、しなくとも、次の一行を貼り付けても、動作した。
+"C:\Program Files\WezTerm\wezterm-gui.exe" start --cwd E:\Home\makoto\myMemo -- pwsh -Command "nvim.exe"
+
+# wezterm E:\home\makoto\myMemoで pwsh起動用
+"C:\Program Files\WezTerm\wezterm-gui.exe" start --cwd E:\Home\makoto\myMemo -- pwsh
