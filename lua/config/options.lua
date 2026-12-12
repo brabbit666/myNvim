@@ -60,3 +60,5 @@ vim.api.nvim_create_autocmd("FileType", {
 vim.fn.setenv("GIT_EXECUTABLE", "C:\\Program Files\\Git\\cmd\\git.exe")
 -- LazyGitなどの外部ツール用にも環境変数をNeovim内で上書き固定
 vim.env.PATH = "C:\\Program Files\\Git\\cmd;" .. vim.env.PATH
+-- LazyVim に Python のパスを設定する
+vim.g.python3_host_prog = "C:/Users/makoto/.venvs/neovim/Scripts/python.exe"

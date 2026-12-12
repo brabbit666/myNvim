@@ -59,54 +59,11 @@ return {
       
       -- 💡 最新の obsidian.nvim での補完競合オフ設定
       completion = {
-        nvim_cmp = false,
-        blink = true, -- blinkがインストールされていることを明示
+--        nvim_cmp = false,
+--        blink = true, -- blinkがインストールされていることを明示
         min_chars = 1,
       },
     },
   },
-
-  -- 2. blink.cmp の設定（安全に隔離して干渉を抹消）
-  {
-    "saghen/blink.cmp",
-    opts = function(_, opts)
-      -- 既存のキーマップ設定はそのまま維持
-      opts.keymap = vim.tbl_deep_extend("force", opts.keymap or {}, {
-        preset = "enter",
-        ["<CR>"] = { "accept", "fallback" },
-        ["<C-y>"] = { "accept" },
-        ["<Tab>"] = { "select_next", "fallback" },
-        ["<S-Tab>"] = { "select_prev", "fallback" },
-      })
-
-      -- 💡 【最重要修正】
-      -- 全体(default)に埋め込むのではなく、markdownを開いた時だけ個別に割り当てます。
-      -- これにより、PowerShell(.ps1)などの別言語に一切干渉しなくなります。
-      opts.sources = opts.sources or {}
-      opts.sources.per_filetype = opts.sources.per_filetype or {}
-      
-      opts.sources.per_filetype.markdown = { "lsp", "path", "snippets", "buffer", "obsidian", "obsidian_new" }
-
-      -- 💡 壊れていた不正な providers 定義を消去し、最新の obsidian 統合仕様に合わせます
-      opts.sources.providers = opts.sources.providers or {}
-      opts.sources.providers.obsidian = {
-        name = "obsidian",
-        module = "obsidian.blink", -- ⭕ 正しいモジュール名
-        score_offset = 100,
-      }
-      opts.sources.providers.obsidian_new = {
-        name = "obsidian_new",
-        module = "obsidian.blink", -- ⭕ 正しいモジュール名
-        score_offset = 90,
-      }
-
-      -- trigger_characterの設定を安全に true に固定
-      opts.completion = vim.tbl_deep_extend("force", opts.completion or {}, {
-        trigger = {
-          prefetch_on_insert = true,
-          show_on_trigger_character = true,
-        },
-      })
-    end,
-  },
 }
+

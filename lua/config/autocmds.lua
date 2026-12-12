@@ -18,7 +18,7 @@ vim.api.nvim_create_autocmd({ "InsertLeave", "CmdlineLeave" }, {
 
 -- Windowsスクリプト（.ps1 / .bat / .ahk）の文字コードと改行コードを自動設定
 vim.api.nvim_create_autocmd({ "BufNewFile", "BufRead", "BufWritePre" }, { -- 💡 BufWritePre（保存直前）を追加
-  pattern = { "*.ps1", "*.bat", "*.ahk","*.cmd" },
+  pattern = { "*.ps1", "*.bat", "*.ahk", "*.cmd" },
   callback = function(args)
     -- 開いたファイル、または保存しようとしているファイルの拡張子を取得
     local ext = vim.fn.fnamemodify(args.file, ":e")
@@ -41,4 +41,37 @@ vim.filetype.add({
   extension = {
     bas = "vb",
   },
+})
+
+-- 最後のバッファを閉じた時にサイドバーを閉じてダッシュボードを開く
+vim.api.nvim_create_autocmd("BufDelete", {
+  group = vim.api.nvim_create_augroup("dashboard_on_empty", { clear = true }),
+  callback = function(ev)
+    vim.schedule(function()
+      local listed_bufs = vim.tbl_filter(function(buf)
+        return vim.api.nvim_buf_is_valid(buf) and vim.bo[buf].buflisted and buf ~= ev.buf
+      end, vim.api.nvim_list_bufs())
+
+      local is_empty = #listed_bufs == 0
+        or (
+          #listed_bufs == 1
+          and vim.api.nvim_buf_get_name(listed_bufs[1]) == ""
+          and vim.bo[listed_bufs[1]].filetype == ""
+          and not vim.bo[listed_bufs[1]].modified
+        )
+
+      if is_empty then
+        -- サイドバー（Neo-tree / Snacks Explorer）のウィンドウがあれば閉じる
+        for _, win in ipairs(vim.api.nvim_list_wins()) do
+          local buf = vim.api.nvim_win_get_buf(win)
+          local ft = vim.bo[buf].filetype
+          if ft == "neo-tree" or ft == "snacks_picker_list" then
+            pcall(vim.api.nvim_win_close, win, true)
+          end
+        end
+
+        Snacks.dashboard.open()
+      end
+    end)
+  end,
 })
