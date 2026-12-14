@@ -90,9 +90,22 @@ config.colors = {
 -- ==========================================
 -- Windows 11 快適化設定 (余計な機能はOFF)
 -- ==========================================
-config.default_prog = { 'powershell.exe', '-NoLogo' }
+-- config.default_prog = { 'powershell.exe', '-NoLogo' }
 
 config.default_prog = { 'pwsh.exe', '-NoLogo' }
+
+-- メニュー（Shift + Ctrl + L）から cmd や pwsh をいつでも追加できるようにする
+config.launch_menu = {
+  {
+    label = 'Command Prompt (cmd)',
+    args = { 'cmd.exe' },
+  },
+  {
+    label = 'PowerShell 7 (pwsh)',
+    args = { 'pwsh.exe', '-NoLogo' },
+  },
+}
+
 
 -- ==========================================
 -- カーソルの形状（点滅する四角ブロック）
@@ -106,6 +119,55 @@ config.default_cursor_style = 'BlinkingBlock'
 -- config.default_prog = { 'wsl' }
 
 -- and finally, return the configuration to wezterm
+
+-- Neovimのマウス操作をバイパスしてWezTerm側でCtrl+ホイールを受け取る設定
+config.bypass_mouse_reporting_modifiers = 'CTRL'
+
+-- CTRLを押している間だけNeovimのマウス操作をバイパスする
+config.bypass_mouse_reporting_modifiers = 'CTRL'
+
+-- プロセスに応じてホイール操作を振り分ける設定
+config.mouse_bindings = {
+  -- 1. Neovim実行中（CTRLでバイパスされたため mods = 'NONE' で受け取る）
+  {
+    event = { Down = { streak = 1, button = { WheelUp = 1 } } },
+    mods = 'NONE',
+    action = wezterm.action_callback(function(window, pane)
+      local process = pane:get_foreground_process_name() or ''
+      if process:find('nvim') then
+        window:perform_action(wezterm.action.IncreaseFontSize, pane)
+      else
+        -- pwshなど通常時は3行スクロール
+        window:perform_action(wezterm.action.ScrollByLine(-3), pane)
+      end
+    end),
+  },
+  {
+    event = { Down = { streak = 1, button = { WheelDown = 1 } } },
+    mods = 'NONE',
+    action = wezterm.action_callback(function(window, pane)
+      local process = pane:get_foreground_process_name() or ''
+      if process:find('nvim') then
+        window:perform_action(wezterm.action.DecreaseFontSize, pane)
+      else
+        -- pwshなど通常時は3行スクロール
+        window:perform_action(wezterm.action.ScrollByLine(3), pane)
+      end
+    end),
+  },
+
+  -- 2. pwsh画面で「Ctrl + ホイール」を回した時も文字サイズを変更する
+  {
+    event = { Down = { streak = 1, button = { WheelUp = 1 } } },
+    mods = 'CTRL',
+    action = wezterm.action.IncreaseFontSize,
+  },
+  {
+    event = { Down = { streak = 1, button = { WheelDown = 1 } } },
+    mods = 'CTRL',
+    action = wezterm.action.DecreaseFontSize,
+  },
+}
 
 return config
 -- "c:\Program Files\WezTerm\wezterm-gui.exe" start --cwd E:\Home\makoto\myMemo -- pwsh -Command "nvim.exe"

@@ -35,7 +35,7 @@ local folders = {
   a = "E:/Home/makoto",
   b = "E:/Home/makoto/myMemo",
   c = "E:/Home/makoto/obsidian",
-  d = "C:/users/makoto/AppData/local/nvim/lua",
+  d = "C:/users/makoto/AppData/local/nvim",
   e = "E:/Home/makoto/Documents/AnkiDataFolder/makoto/collection.media",
   f = "~/obsidian/98_Template/scripts",
   k = "E:/Home/makoto/00かぐらスキースクール/預金",
@@ -54,7 +54,7 @@ end, { desc = "Switched to Dashboard" })
 local wk = require("which-key")
 vim.defer_fn(function()
   require("which-key").add({
-    { "<leader>d", group = "directories" },
+    { "<leader>D", group = "directories" },
   })
 end, 100)
 -- wk.add({
