@@ -16,7 +16,7 @@ vim.api.nvim_create_autocmd({ "InsertLeave", "CmdlineLeave" }, {
   end,
 })
 
--- Windowsスクリプト（.ps1 / .bat / .ahk）の文字コードと改行コードを自動設定
+-- Windowsスクリプト（.ps1 / .bat / .ahk / .cmd）の文字コードと改行コードを自動設定
 vim.api.nvim_create_autocmd({ "BufNewFile", "BufRead", "BufWritePre" }, { -- 💡 BufWritePre（保存直前）を追加
   pattern = { "*.ps1", "*.bat", "*.ahk", "*.cmd" },
   callback = function(args)
