@@ -278,3 +278,66 @@ vim.keymap.set("n", "<leader>rs", function()
   -- Windows環境を想定し、pwsh でスクリプトを実行
   vim.cmd(string.format("ToggleTerm dir=%s command='pwsh -File %s'", vim.fn.fnameescape(dir), vim.fn.fnameescape(file)))
 end, { desc = "Run PowerShell script in its directory" })
+
+-- <leader>h で現在の行位置のまま秀丸エディタで開く
+vim.keymap.set("n", "<leader>h", function()
+  local file = vim.fn.expand("%:p")
+  if file == "" then
+    vim.notify("ファイルが保存されていません", vim.log.levels.WARN)
+    return
+  end
+
+  -- 現在の行番号と列番号を取得
+  local line = vim.fn.line(".")
+  local col = vim.fn.col(".")
+
+  -- 秀丸エディタの起動オプション /j行番号,列番号 を組み立てて非同期起動
+  vim.system({ "hidemaru.exe", string.format("/j%d,%d", line, col), file }, { detach = true })
+end, { desc = "Open in Hidemaru" })
+
+-- Markdown 用の軽量 TODO キーマップ
+vim.api.nvim_create_autocmd("FileType", {
+  pattern = { "markdown" },
+  callback = function(event)
+    local opts = { buffer = event.buf, silent = true }
+
+    -- 1. チェックボックスのトグル（未作成の行なら "- [ ] " を付与）
+    local function toggle_checkbox()
+      local line = vim.api.nvim_get_current_line()
+      local new_line
+
+      if line:match("^(%s*[-*+]%s+)%[%s%]") then
+        -- [ ] -> [x]
+        new_line = line:gsub("^(%s*[-*+]%s+)%[%s%]", "%1[x]", 1)
+      elseif line:match("^(%s*[-*+]%s+)%[[xX]%]") then
+        -- [x] -> [ ]
+        new_line = line:gsub("^(%s*[-*+]%s+)%[[xX]%]", "%1[ ]", 1)
+      elseif line:match("^(%s*[-*+]%s+)") then
+        -- 箇条書き "- text" -> "- [ ] text"
+        new_line = line:gsub("^(%s*[-*+]%s+)", "%1[ ] ", 1)
+      else
+        -- 通常の行 -> "- [ ] text"（インデント維持）
+        new_line = line:gsub("^(%s*)", "%1- [ ] ", 1)
+      end
+
+      vim.api.nvim_set_current_line(new_line)
+    end
+
+    -- 2. 次の行に新しいチェックボックスを作成（インデント引き継ぎ）
+    local function new_checkbox_below()
+      local line = vim.api.nvim_get_current_line()
+      local indent = line:match("^(%s*)") or ""
+      local row = vim.api.nvim_win_get_cursor(0)[1]
+      vim.api.nvim_buf_set_lines(0, row, row, false, { indent .. "- [ ] " })
+      vim.api.nvim_win_set_cursor(0, { row + 1, #indent + 6 })
+      vim.cmd("startinsert!")
+    end
+
+    -- キーマップ設定（お好みで変更可能）
+    vim.keymap.set("n", "<leader>tt", toggle_checkbox, vim.tbl_extend("force", opts, { desc = "Toggle TODO checkbox" }))
+    vim.keymap.set("n", "<leader>tn", new_checkbox_below, vim.tbl_extend("force", opts, { desc = "New TODO below" }))
+
+    -- Insert モードで <C-l> 押下時も素早くチェックボックス挿入
+    vim.keymap.set("i", "<C-l>", "- [ ] ", vim.tbl_extend("force", opts, { desc = "Insert TODO checkbox" }))
+  end,
+})
