@@ -341,3 +341,55 @@ vim.api.nvim_create_autocmd("FileType", {
     vim.keymap.set("i", "<C-l>", "- [ ] ", vim.tbl_extend("force", opts, { desc = "Insert TODO checkbox" }))
   end,
 })
+
+-- 全角括弧の自動閉じ・スキップ・ビジュアル囲み・ペア削除（一括設定）
+local jp_pairs = {
+  ["（"] = "）",
+  ["「"] = "」",
+  ["『"] = "』",
+  ["【"] = "】",
+  ["［"] = "］",
+  ["｛"] = "｝",
+  ["〈"] = "〉",
+  ["《"] = "》",
+}
+
+for open, close in pairs(jp_pairs) do
+  -- 1. インサートモード：開き括弧を入力したらペアにしてカーソルを中央へ
+  vim.keymap.set("i", open, open .. close .. "<C-g>U<Left>", {
+    desc = "Auto close " .. open .. close,
+  })
+
+  -- 2. インサートモード：カーソル直後に同じ閉じ括弧があれば右へ抜ける
+  vim.keymap.set("i", close, function()
+    local line = vim.api.nvim_get_current_line()
+    local col = vim.fn.charcol(".")
+    if vim.fn.strcharpart(line, col - 1, 1) == close then
+      return "<C-g>U<Right>"
+    end
+    return close
+  end, { expr = true, desc = "Skip over " .. close })
+
+  -- 3. ビジュアルモード：選択した文字を括弧で囲む（★今回追加）
+  vim.keymap.set("x", open, "c" .. open .. '<C-r>"' .. close .. "<Esc>", {
+    desc = "Surround selection with " .. open .. close,
+  })
+end
+
+-- 4. インサートモード：空のペアの中で Backspace を押したらペアごと削除
+vim.keymap.set("i", "<BS>", function()
+  local line = vim.api.nvim_get_current_line()
+  local col = vim.fn.charcol(".")
+  if col > 1 then
+    local around = vim.fn.strcharpart(line, col - 2, 2)
+    for open, close in pairs(jp_pairs) do
+      if around == open .. close then
+        return "<Del><BS>"
+      end
+    end
+  end
+  if _G.MiniPairs then
+    return MiniPairs.bs()
+  end
+  return "<BS>"
+end, { expr = true, desc = "Delete empty bracket pair" })
