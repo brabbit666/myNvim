@@ -357,7 +357,7 @@ vim.keymap.set("n", "<leader>ft", function()
   -- })
 end, { desc = "Find incomplete TODOs (- [ ])" })
 
--- 全角括弧の自動閉じ・スキップ・ビジュアル囲み・ペア削除（一括設定）
+-- 全角括弧の自動閉じ・スキップ・ビジュアル囲み・ペア削除（完全修正版）
 local jp_pairs = {
   ["（"] = "）",
   ["「"] = "」",
@@ -369,23 +369,37 @@ local jp_pairs = {
   ["《"] = "》",
 }
 
+local jp_close = {}
 for open, close in pairs(jp_pairs) do
-  -- 1. インサートモード：開き括弧を入力したらペアにしてカーソルを中央へ
-  vim.keymap.set("i", open, open .. close .. "<C-g>U<Left>", {
-    desc = "Auto close " .. open .. close,
-  })
+  jp_close[close] = open
+end
 
-  -- 2. インサートモード：カーソル直後に同じ閉じ括弧があれば右へ抜ける
-  vim.keymap.set("i", close, function()
-    local line = vim.api.nvim_get_current_line()
-    local col = vim.fn.charcol(".")
-    if vim.fn.strcharpart(line, col - 1, 1) == close then
-      return "<C-g>U<Right>"
+-- 1 & 2. インサートモード：InsertCharPre で自動閉じ＆スキップ
+vim.api.nvim_create_autocmd("InsertCharPre", {
+  group = vim.api.nvim_create_augroup("JpAutoPairs", { clear = true }),
+  callback = function()
+    local char = vim.v.char
+    local close = jp_pairs[char]
+
+    if close then
+      vim.v.char = char .. close
+      vim.api.nvim_feedkeys(vim.keycode("<C-g>U<Left>"), "n", false)
+      return
     end
-    return close
-  end, { expr = true, desc = "Skip over " .. close })
 
-  -- 3. ビジュアルモード：選択した文字を括弧で囲む（★今回追加）
+    if jp_close[char] then
+      local line = vim.api.nvim_get_current_line()
+      local col = vim.fn.charcol(".")
+      if vim.fn.strcharpart(line, col - 1, 1) == char then
+        vim.v.char = ""
+        vim.api.nvim_feedkeys(vim.keycode("<C-g>U<Right>"), "n", false)
+      end
+    end
+  end,
+})
+
+-- 3. ビジュアルモード：選択した文字を括弧で囲む
+for open, close in pairs(jp_pairs) do
   vim.keymap.set("x", open, "c" .. open .. '<C-r>"' .. close .. "<Esc>", {
     desc = "Surround selection with " .. open .. close,
   })
@@ -403,8 +417,16 @@ vim.keymap.set("i", "<BS>", function()
       end
     end
   end
+
+  -- 半角ペア（mini.pairs）の判定：空の半角ペアなら同様に <Del><BS>
   if _G.MiniPairs then
-    return MiniPairs.bs()
+    local prev_char = vim.fn.strcharpart(line, col - 2, 1)
+    local next_char = vim.fn.strcharpart(line, col - 1, 1)
+    local half_pairs = { ["("] = ")", ["["] = "]", ["{"] = "}", ['"'] = '"', ["'"] = "'", ["`"] = "`" }
+    if half_pairs[prev_char] == next_char then
+      return "<Del><BS>"
+    end
   end
+
   return "<BS>"
-end, { expr = true, desc = "Delete empty bracket pair" })
+end, { expr = true, replace_keycodes = true, desc = "Delete empty bracket pair" })
