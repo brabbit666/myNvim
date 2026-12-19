@@ -342,6 +342,21 @@ vim.api.nvim_create_autocmd("FileType", {
   end,
 })
 
+-- 未完了 TODO（- [ ]）を横断検索するショートカット
+vim.keymap.set("n", "<leader>ft", function()
+  -- Snacks.picker を使う場合（現行 LazyVim 標準）
+  Snacks.picker.grep({
+    search = "- [ ]",
+    args = { "--fixed-strings" }, -- 正規表現ではなく文字列そのまま "- [ ]" を検索
+  })
+
+  -- ※ もし Telescope を使っている環境の場合は上の Snacks を消して以下を有効化してください
+  -- require("telescope.builtin").grep_string({
+  --   search = "- [ ]",
+  --   use_regex = false,
+  -- })
+end, { desc = "Find incomplete TODOs (- [ ])" })
+
 -- 全角括弧の自動閉じ・スキップ・ビジュアル囲み・ペア削除（一括設定）
 local jp_pairs = {
   ["（"] = "）",
