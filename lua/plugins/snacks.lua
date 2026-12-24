@@ -1,8 +1,8 @@
 local my_project_dirs = {
   vim.fn.stdpath("config"),
-  "E:/Home/<username>/myMemo",
-  "E:/Home/<username>/ProgStudy",
-  "E:/Home/<username>/obsidian",
+  "E:/Home/makoto/myMemo",
+  "E:/Home/makoto/ProgStudy",
+  "E:/Home/makoto/obsidian",
 }
 
 return {
@@ -26,6 +26,10 @@ return {
             projects = my_project_dirs,
             dev = {},
             recent = false,
+          },
+          -- 最初から隠れファイルが表示されるように設定
+          explorer = {
+            hidden = true,
           },
         },
       },
